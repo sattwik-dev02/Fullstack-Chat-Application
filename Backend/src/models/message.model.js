@@ -10,7 +10,12 @@ const messageSchema=new mongoose.Schema(
         receiverId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
-            required: true,
+            required: false,
+        },
+        groupId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Group",
+            required: false,
         },
         text: {
             type: String,
@@ -21,6 +26,19 @@ const messageSchema=new mongoose.Schema(
     },
     {timestamps: true}
 );
+
+// Validation: either receiverId or groupId must be present
+messageSchema.pre('validate', function(next) {
+    if (!this.receiverId && !this.groupId) {
+        const error = new Error('Either receiverId or groupId must be provided');
+        return next(error);
+    }
+    if (this.receiverId && this.groupId) {
+        const error = new Error('Message cannot have both receiverId and groupId');
+        return next(error);
+    }
+    //next();
+});
 
 const Message=mongoose.model("Message",messageSchema);
 

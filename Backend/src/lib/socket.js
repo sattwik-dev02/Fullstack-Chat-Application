@@ -1,6 +1,7 @@
 import {Server} from "socket.io";
 import http from "http";
 import express from "express";
+import Group from "../models/group.model.js";
 
 const app=express();
 const server=http.createServer(app);
@@ -13,6 +14,27 @@ const io=new Server(server, {
 
 export function getReceiverSocketId(userId) {
     return userSocketMap[userId];
+}
+
+export async function getGroupMemberSocketIds(groupId) {
+    try {
+        const group = await Group.findById(groupId);
+        if (!group) return [];
+
+        // Handle both populated and non-populated members
+        const memberIds = group.members.map(member => {
+            return typeof member === 'object' ? member._id.toString() : member.toString();
+        });
+        
+        const socketIds = memberIds
+            .map(userId => userSocketMap[userId])
+            .filter(socketId => socketId !== undefined);
+
+        return socketIds;
+    } catch (error) {
+        console.error("Error in getGroupMemberSocketIds: ", error.message);
+        return [];
+    }
 }
 
 // used to store online users
